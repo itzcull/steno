@@ -118,6 +118,7 @@ Design decisions are recorded as ADRs in [`adrs/`](./adrs):
 - [ADR-0008](./adrs/ADR-0008-defineevent-custom-event-dispatch.md) — `defineEvent()` with DOM CustomEvent transport
 - [ADR-0009](./adrs/ADR-0009-tracker-session-context.md) — session context enriches events at the tracker
 - [ADR-0010](./adrs/ADR-0010-buffered-transport-sink.md) — buffered delivery via an optional transport sink
+- [ADR-0011](./adrs/ADR-0011-derived-behaviours.md) — derived behaviours from captured event streams (proposed)
 
 ## Development
 
