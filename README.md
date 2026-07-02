@@ -47,12 +47,13 @@ Design decisions are recorded as ADRs in [`adrs/`](./adrs):
 - [ADR-0003](./adrs/ADR-0003-composable-interaction-middleware-api.md) — interactions compose as middleware
 - [ADR-0004](./adrs/ADR-0004-definetracker-factory-entry-point.md) — `defineTracker()` factory entry point
 - [ADR-0005](./adrs/ADR-0005-build-test-distribution-toolchain.md) — build, test, and distribution toolchain
+- [ADR-0006](./adrs/ADR-0006-vitest-browser-mode.md) — behavioural tests run in a real browser
 
 ## Development
 
 ```sh
 pnpm install
-pnpm test        # behavioural tests (vitest + happy-dom)
+pnpm test        # behavioural tests in real chromium (vitest browser mode)
 pnpm typecheck   # tsc --noEmit
 pnpm build       # tsdown → dist/ (ESM + d.ts)
 ```

@@ -9,6 +9,7 @@ Accepted
 - Date: 2026-07-02
 - Deciders: Will Cullen
 - Confidence: Medium
+- Superseded by: ADR-0006 (test environment portion only; other decisions stand)
 - Related: ADR-0002
 
 ## Context

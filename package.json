@@ -32,7 +32,7 @@
   },
   "packageManager": "pnpm@10.22.0",
   "devDependencies": {
-    "happy-dom": "^20.10.6",
+    "@vitest/browser-playwright": "^4.1.9",
     "tsdown": "^0.22.3",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
