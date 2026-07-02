@@ -94,7 +94,7 @@ Bad:
 We will provide a separately importable buffered transport factory that consumes events via
 the existing subscription primitive and owns batching and flush policy.
 
-Proposed shape (to be refined before acceptance):
+API and semantics:
 
 ```ts
 import { createBufferedTransport } from '@cullenlabs/steno'
@@ -105,16 +105,31 @@ const transport = createBufferedTransport({
   flushInterval: 5_000,
 })
 
-tracker.subscribe(transport.handle)
+tracker.subscribe(transport.enqueue)
+
+// teardown or rewiring
+transport.dispose() // final flush, then detaches its timer and lifecycle listeners
 ```
 
-Flush triggers: batch-size threshold, interval timer, page lifecycle (`pagehide` /
-`visibilitychange: hidden`), and manual `flush()`. The `send` function is the consumer's:
-endpoint, auth, and encoding are application concerns; the transport guarantees when and
-with what batch it is called.
+- Flush triggers: batch-size threshold, interval timer, page lifecycle (`pagehide` /
+  `visibilitychange: hidden`), and manual `flush()`. Default thresholds are fixed at
+  implementation; the triggers are the contract.
+- Delivery is at-most-once: the transport ignores `send`'s outcome. The signature leaves
+  room for a future retry mode to interpret rejected promises without breaking changes.
+- Serialization happens at the transport boundary: batch entries replace the live `target`
+  element with a plain descriptor (exact fields fixed at implementation, e.g. tag, id,
+  classes), so every batch survives `JSON.stringify` — including context (ADR-0009).
+  Events keep the live element for ordinary subscribers. An optional `serialize(event)`
+  option overrides the conversion.
+- The transport owns its lifecycle: `dispose()` performs a final flush and detaches its
+  timer and page-lifecycle listeners; events enqueued afterwards are ignored, since
+  teardown-ordering races during unload are normal, not programming errors.
+- The `send` function is the consumer's: endpoint, auth, and encoding are application
+  concerns; the transport guarantees when and with what batch it is called.
 
 Boundaries: buffering happens strictly after capture — events enter the buffer already
 stamped. The CustomEvent wire and the tracker core gain no buffering responsibilities.
+Offline persistence is out of scope for this decision.
 
 ## Consequences
 
@@ -130,23 +145,30 @@ Negative:
 Neutral:
 - Multiple transports can subscribe to one tracker (e.g. two backends) at the consumer's cost
 
-## Open Questions (resolve before acceptance)
+## Resolved Questions
 
-- Delivery guarantees: is at-most-once acceptable at first, or do we need retry with
-  backoff and an at-least-once mode (with dedupe keys) from the start?
-- Offline persistence (IndexedDB/localStorage queue): in scope, later layer, or never?
-- Teardown: does `tracker.stop()` imply drain, or does the transport own `dispose()`/drain?
-- Serialization: `InteractionEvent.target` is a live `Element` and cannot cross
-  `JSON.stringify`. Does the transport boundary define a serializable event form (e.g.
-  target → selector/descriptor), or does the event itself gain one?
-- Naming: `createBufferedTransport` vs sink-first vocabulary; align with eventual
-  framework-adapter naming
+- **Delivery guarantees**: at-most-once, no retry. `sendBeacon` cannot report delivery
+  outcomes anyway, and retry demands backoff state plus backend dedupe keys — real surface
+  with no current consumer. The `send` signature (a rejected promise is observable) leaves
+  room for a retry mode later.
+- **Offline persistence**: out of scope. A durable queue is a subsystem of its own (quota,
+  eviction, cross-tab coordination) that the at-most-once decision does not require.
+- **Teardown**: the transport owns `dispose()`. It is only a subscriber — `tracker.stop()`
+  cannot drain a buffer it does not know exists. Wire teardown as stop, then dispose.
+- **Serialization**: at the transport boundary, default element descriptor plus an optional
+  `serialize` override. Events keep the live `target` element because subscribers
+  legitimately need it (enrichment, filtering by DOM state).
+- **Naming**: `createBufferedTransport` — a live resource is created at wiring time, unlike
+  the declarative `defineTracker`/`defineEvent` values — with `enqueue` / `flush` /
+  `dispose`.
 
 ## Confirmation
 
 Once accepted: behavioural tests assert flush at size threshold, flush on interval, flush on
-`pagehide`/`visibilitychange`, manual flush, and no event loss between consecutive batches;
-a bundle check confirms the core entry size is unchanged when the transport is not imported.
+`pagehide`/`visibilitychange`, manual flush, no event loss between consecutive batches, that
+every batch entry survives `JSON.stringify`, and that `dispose()` delivers the remaining
+buffer while later enqueues are ignored; a bundle check confirms the core entry size is
+unchanged when the transport is not imported.
 
 ## Reevaluation Triggers
 
