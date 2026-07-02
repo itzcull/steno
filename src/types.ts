@@ -29,6 +29,13 @@ export interface InteractionContext {
   root: EventTarget
   /** Report a captured interaction to the tracker's subscribers. */
   emit: (event: Omit<InteractionEvent, 'timestamp' | 'context'>) => void
+  /**
+   * Observe every event the tracker captures — fundamentals and derived
+   * alike, timestamp and context already stamped. Returns an unsubscribe.
+   * The substrate for derived behaviours (ADR-0011); recognizers filter
+   * the stream by `type`.
+   */
+  observe: (listener: (event: InteractionEvent<object>) => void) => () => void
 }
 
 /**
@@ -38,6 +45,11 @@ export interface InteractionContext {
 export interface Interaction {
   /** Unique name, conventionally matching the `type` of the events it emits. */
   name: string
+  /**
+   * Names of interactions that must be composed alongside this one.
+   * `defineTracker` throws when one is missing (ADR-0011).
+   */
+  requires?: string[]
   /** Attach DOM listeners and return a cleanup that detaches them. */
   setup: (context: InteractionContext) => () => void
 }
