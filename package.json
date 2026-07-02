@@ -32,9 +32,12 @@
   },
   "packageManager": "pnpm@10.22.0",
   "devDependencies": {
+    "@standard-schema/spec": "^1.1.0",
     "@vitest/browser-playwright": "^4.1.9",
     "tsdown": "^0.22.3",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.9"
+    "valibot": "^1.4.2",
+    "vitest": "^4.1.9",
+    "zod": "^4.4.3"
   }
 }

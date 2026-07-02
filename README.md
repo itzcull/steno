@@ -7,8 +7,8 @@ exactly the interactions you want to track, using a middleware-style API inspire
 [floating-ui](https://floating-ui.com/docs/middleware). Framework-agnostic, zero runtime
 dependencies.
 
-> **Status**: early development. The API below is the design target; only `click()` is
-> implemented so far.
+> **Status**: early development. `click()` and custom events are implemented;
+> `touch()` and `multiTouch()` are next.
 
 ## Usage
 
@@ -16,10 +16,10 @@ Define a tracker once, import it anywhere:
 
 ```ts
 // tracker.ts
-import { click, defineTracker } from '@cullenlabs/steno'
+import { click, customEvents, defineTracker } from '@cullenlabs/steno'
 
 export const tracker = defineTracker({
-  interactions: [click()],
+  interactions: [click(), customEvents()],
 })
 ```
 
@@ -37,6 +37,34 @@ tracker.start() // attaches listeners (document by default)
 
 Interactions are independently importable and tree-shakeable; custom interactions are
 first-class — implement the `Interaction` interface and pass it alongside the built-ins.
+
+### Custom events
+
+Define domain events with the validator you already use — anything implementing
+[Standard Schema](https://standardschema.dev) (zod ≥3.24, valibot ≥1.0, arktype ≥2.0, …).
+Dispatch them from anywhere; no tracker import needed. Trackers opt in by composing
+`customEvents()`.
+
+```ts
+// events.ts — define once, import anywhere
+import { defineEvent } from '@cullenlabs/steno'
+import { z } from 'zod'
+
+export const planUpgraded = defineEvent('plan-upgraded', {
+  schema: z.object({ plan: z.enum(['starter', 'team']), seats: z.number().int().positive() }),
+})
+```
+
+```ts
+// feature code
+import { planUpgraded } from './events'
+
+planUpgraded.dispatch({ plan: 'team', seats: 5 }) // validated, then delivered as
+// { type: 'plan-upgraded', target, timestamp, detail: { plan: 'team', seats: 5 } }
+```
+
+Payload types are inferred from the schema; invalid payloads throw at the dispatch site.
+Dispatching without a DOM (SSR) is a silent no-op.
 
 ## Design goals
 

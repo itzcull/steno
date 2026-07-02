@@ -1,5 +1,13 @@
+export { defineEvent } from './define-event'
+export type {
+  DefinedEvent,
+  DefineEventOptions,
+  DispatchOptions,
+  EventSchema,
+} from './define-event'
 export { defineTracker } from './define-tracker'
 export { click } from './interactions/click'
+export { customEvents } from './interactions/custom-events'
 export type {
   Interaction,
   InteractionContext,
