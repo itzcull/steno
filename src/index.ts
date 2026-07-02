@@ -15,6 +15,8 @@ export type {
 export { defineTracker } from './define-tracker'
 export { click } from './interactions/click'
 export { customEvents } from './interactions/custom-events'
+export { pointer } from './interactions/pointer'
+export type { PointerOptions } from './interactions/pointer'
 export type {
   Interaction,
   InteractionContext,
