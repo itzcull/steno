@@ -17,6 +17,8 @@ export { click } from './interactions/click'
 export { customEvents } from './interactions/custom-events'
 export { pointer } from './interactions/pointer'
 export type { PointerOptions } from './interactions/pointer'
+export { scroll } from './interactions/scroll'
+export type { ScrollOptions } from './interactions/scroll'
 export type {
   Interaction,
   InteractionContext,
