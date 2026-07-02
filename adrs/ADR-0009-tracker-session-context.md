@@ -8,8 +8,8 @@ Proposed
 
 - Date: 2026-07-02
 - Deciders: Will Cullen
-- Confidence: Medium
-- Related: ADR-0003, ADR-0004, ADR-0007, ADR-0008
+- Confidence: High
+- Related: ADR-0003, ADR-0004, ADR-0007, ADR-0008, ADR-0010
 
 ## Context
 
@@ -90,7 +90,7 @@ Bad:
 We will hold context as mutable state on the tracker instance and stamp it onto every
 `InteractionEvent` at capture time, as a `context` field separate from `detail`.
 
-Proposed shape (to be refined before acceptance):
+API and semantics:
 
 ```ts
 const tracker = defineTracker({
@@ -98,12 +98,26 @@ const tracker = defineTracker({
   context: { app: 'dashboard' },                       // initial, static context
 })
 
-// auth wiring — shallow merge
+// auth wiring — shallow merge; undefined values delete keys
 tracker.setContext({ userId: 'u_1', accountId: 'a_9' })
+tracker.setContext({ accountId: undefined })           // removes accountId
 
-// every event then carries:
-// { type, target, timestamp, detail, context: { app: 'dashboard', userId: 'u_1', accountId: 'a_9' } }
+// logout — resets to the initial context option, not to empty
+tracker.clearContext()
+
+// every event carries a snapshot taken at capture:
+// { type, target, timestamp, detail, context: { app: 'dashboard', userId: 'u_1' } }
 ```
+
+- `setContext` shallow-merges; an entry whose value is `undefined` removes that key
+  (merge-patch semantics; no separate delete API).
+- `clearContext()` resets to the initial `context` option: static environment context
+  survives logout, session identity does not.
+- Events carry a shallow snapshot of the context current at capture; later `setContext`
+  calls never alter already-delivered events.
+- `context` is always present on events (empty object when nothing is set).
+- Context values are plain, JSON-serializable data — a documented constraint, not
+  type-enforced — so batches can cross the transport boundary (ADR-0010).
 
 Boundaries: `detail` remains exclusively the schema-validated payload (ADR-0007); context is
 never merged into it. Context is read at capture time — events reflect the context current
@@ -123,23 +137,32 @@ Neutral:
 - Context is deliberately unvalidated at this stage; it is set by the app shell, not
   arbitrary call sites
 
-## Open Questions (resolve before acceptance)
+## Resolved Questions
 
-- Clearing semantics: does `clearContext()` reset to the initial `context` option or to empty?
-  Does `setContext({ key: undefined })` delete a key?
-- Lazy values: allow function-valued context entries evaluated per event (e.g. current
-  route)?
-- Should an optional context schema (Standard Schema, per ADR-0007) validate context shape?
-- Read access: expose `tracker.context` or keep it write-only?
+- **Clearing**: `clearContext()` resets to the initial `context` option, not to empty.
+  Resetting to empty would discard deliberately configured environment context and
+  reintroduce the duplication this feature removes. Per-key removal is
+  `setContext({ key: undefined })`.
+- **Lazy values**: rejected for now. Function-valued entries raise throw/async/per-event-cost
+  questions, and churny context (current route) is served by calling `setContext` from
+  router hooks — where the change is known.
+- **Context schema**: rejected for now. Context is set from a handful of call sites owned by
+  the analytics wiring, not the scattered drift-prone dispatch sites that justified payload
+  validation (ADR-0007).
+- **Read access**: write-only. Emitted events are the observable surface; that keeps tests
+  behavioural and internal state encapsulated.
 
 ## Confirmation
 
-Once accepted: behavioural tests assert events carry the context current at capture time,
-events captured before `setContext` carry only initial context, and `detail` never contains
-context keys.
+Once accepted, behavioural tests assert: events carry the context current at capture time;
+events captured before `setContext` carry only the initial context; `setContext` merges and
+`undefined` deletes; `clearContext` restores the initial context; already-delivered events
+are unaffected by later `setContext` calls; `detail` never contains context keys.
 
 ## Reevaluation Triggers
 
 - Apps with many trackers report context-synchronization pain (would motivate a shared
   context composable)
 - Demand for per-dispatch context overrides
+- `setContext` churn pain from rapidly changing values (would reopen lazy values)
+- Field evidence of malformed context reaching backends (would reopen context validation)
