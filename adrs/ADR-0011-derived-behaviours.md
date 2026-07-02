@@ -2,14 +2,14 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Metadata
 
 - Date: 2026-07-02
 - Deciders: Will Cullen
-- Confidence: Low (concept under iteration)
-- Related: ADR-0003, ADR-0009, ADR-0010
+- Confidence: High
+- Related: ADR-0003, ADR-0009, ADR-0010, ADR-0012
 
 ## Context
 
@@ -97,39 +97,46 @@ Bad:
 
 ## Decision
 
-Direction (proposed for iteration): derived behaviours are interactions that observe the
-tracker's captured event stream rather than the raw DOM.
+Derived behaviours are interactions that observe the tracker's captured event stream
+rather than the raw DOM. Two additive contract changes carry the design:
 
-Sketch:
+- `InteractionContext` gains `observe(listener)`: it subscribes the listener to every
+  event the tracker captures — fundamentals and derived alike, timestamp and context
+  already stamped — and returns an unsubscribe. Recognizers filter by `type`.
+- `Interaction` gains optional `requires`: names of interactions that must be composed
+  alongside it. `defineTracker` validates the composition and throws a descriptive error
+  when a requirement is missing — at definition time, the earliest moment the composition
+  is known.
+
+Fan-out order guarantees subscribers receive a fundamental before any event derived from
+it: `emit` delivers to subscribers first, then to observers.
 
 ```ts
 const tracker = defineTracker({
   interactions: [
     click(),
     rageClick({ clicks: 3, within: 800 }),   // derives from captured click events
-    // future, once pointer/touch fundamentals land:
-    // drag({ minDistance: 8 }), flick({ minVelocity: 0.5 }),
   ],
 })
 
 // a derived event:
 // {
 //   type: 'rage-click',
-//   target,                      // the hammered element
+//   target,                      // the hammered element (live, for realtime consumers)
 //   timestamp,                   // completion time
 //   detail: {
-//     count: 3,
+//     clicks: 3,
 //     duration: 620,             // computed features
-//     snapshot: [...],           // serialized evidence: the constituent click events
+//     evidence: [...],           // serialized snapshots of the constituent clicks
 //   },
 //   context: { ... },            // stamped like any event (ADR-0009)
 // }
 ```
 
-Boundaries so far: evidence snapshots embed in **serialized form** (reusing ADR-0010's
-`serializeInteractionEvent`) so derived events stay transport-safe; windows are bounded by
-both count and age with per-derivation defaults; `rageClick` is the first candidate since
-`click()` exists — drag/flick wait on pointer/touch fundamentals.
+Boundaries: evidence snapshots embed in **serialized form** (`serializeInteractionEvent`)
+so derived events stay transport-safe; every derivation bounds its own window by count and
+age; `rageClick` ships with this acceptance — drag/flick follow on the pointer fundamental
+(ADR-0012).
 
 ## Consequences
 
@@ -137,19 +144,22 @@ Positive:
 - Higher-order behaviours compose, test, and transport exactly like fundamentals
 
 Negative:
-- The `Interaction` contract grows (`observe`) — a public-contract change for all authors
-- Derived quality depends on which fundamentals are composed and their options
+- The contract grows (`observe` on `InteractionContext`, `requires` on `Interaction`) —
+  both additive; existing interactions are unaffected
+- `requires` catches absence, not misconfiguration: a derivation needing
+  `pointer({ moves: true })` can only require `pointer` — option-level needs remain
+  documentation
 
 Neutral:
 - Recognition thresholds (what counts as a rage click) become tunable factory options with
   opinionated defaults
 
-## Candidate Derivations (implementation deferred)
+## Candidate Derivations
 
 With the fundamental catalogue in place (`click`, `pointer`, `scroll`, `submit`, `change`,
 `focus` — ADR-0012/0013), these are the derivations the fundamentals were shaped to feed.
-None is implemented; each is listed with the stream it would observe and the pattern it
-would recognize.
+`rageClick` ships with this ADR's acceptance; the rest stay deferred. Each is listed with
+the stream it would observe and the pattern it would recognize.
 
 | Candidate | Observes | Pattern |
 | --- | --- | --- |
@@ -164,33 +174,51 @@ would recognize.
 | `scrollThrash()` | `scroll` | rapid direction reversals — searching without finding |
 | `deadClick()` | `click` + a future mutation/navigation fundamental | click with no observable page response |
 
-`rageClick` remains the first implementation candidate: it needs only `click`, one window,
-and one threshold, so it exercises every open question below with minimal recognizer logic.
+`rageClick` is the first implementation: it needs only `click`, one window, and one
+threshold, so it exercises every resolved question below with minimal recognizer logic.
 `deadClick` is blocked on a fundamental that can observe page response (mutation or
 navigation) and is listed to record that gap.
 
-## Open Questions (iterate before acceptance)
+## Resolved Questions
 
-- **Dependencies**: if `rageClick()` needs `click()` composed, do we (a) document it and
-  emit nothing when absent, (b) declare `requires: ['click']` and fail fast at
-  `defineTracker`, or (c) let derived factories embed their own private fundamental source?
-- **Visibility**: when a fundamental is composed only to feed a derivation, should its own
-  events still reach subscribers, or does something like `click({ internal: true })` mark
-  feed-only interactions?
-- **Snapshot form**: serialized evidence (recommended, transport-safe) vs live events
-  (subscribers could inspect elements) vs both behind an option?
-- **Event shape**: do derived events warrant first-class `startTimestamp`/`duration`
-  fields, or do computed features stay inside `detail`?
-- **Window bounds**: are count+age caps per derivation enough, or does the tracker need a
-  global snapshot budget?
-- **Vocabulary**: "derived behaviours" vs "gestures" vs "patterns" — naming for factories,
-  docs, and event `type` conventions (e.g. `rage-click` kebab-case like other types?)
+- **Dependencies**: declared — `requires: ['click']`, validated by `defineTracker`, which
+  throws a descriptive error. Emitting nothing when the feed is absent hides the
+  misconfiguration until dashboards come up empty; embedding a private fundamental source
+  reintroduces the duplicate capture that Option 2 was rejected for. Declared names keep
+  validation pure and SSR-safe.
+- **Visibility**: raw fundamentals always reach subscribers; there is no feed-only marking.
+  Filtering is a one-line consumer concern in `subscribe` or the transport's `serialize`;
+  two classes of events complicate the model for speculative bandwidth savings.
+- **Snapshot form**: serialized only, via `serializeInteractionEvent`. Live events in
+  `detail` would retain DOM references inside delivered events and break transport safety;
+  realtime consumers already get the live element as the derived event's own `target`.
+  Evidence entries are the `SerializedInteractionEvent` shape consumers already know — each
+  carries its own context snapshot; shape consistency wins over deduplication.
+- **Event shape**: computed features stay inside `detail`. `InteractionEvent` remains the
+  uniform envelope for every event kind; first-class derived-only fields would force
+  nullable fields onto fundamentals or fork the type.
+- **Window bounds**: per-derivation count+age caps enforced by each recognizer. A global
+  snapshot budget is speculative machinery; `rageClick`'s buffer is bounded by its own
+  window and threshold.
+- **Vocabulary**: "derived behaviours" in documentation ("gesture" excludes rage clicks
+  and hesitation; "pattern" says nothing). Factories are named for the behaviour
+  (`rageClick()`); event types are kebab-case (`rage-click`), the convention ADR-0012 set.
+
+## Confirmation
+
+Behavioural tests assert: a derivation composed with its fundamental emits the higher-order
+event after its constituent events; composing a derivation without its requirement throws
+at `defineTracker`; evidence survives `JSON.stringify` round-trips; derivations do not
+duplicate across stop/start cycles.
 
 ## Reevaluation Triggers
 
 - A recognizer that cannot be expressed over captured events (needs raw DOM timing or
   passive listeners at capture) — would reopen option 2 for that case
 - Demand for cross-tracker or offline pattern recognition
+- Field demand for feed-only fundamentals (would reopen visibility marking)
+- A derivation whose window cannot be bounded locally (would reopen a global budget)
+- Evidence payload bloat in practice (would reopen slimming snapshot entries)
 
 ## Links
 
