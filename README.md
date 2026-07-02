@@ -173,6 +173,7 @@ Design decisions are recorded as ADRs in [`adrs/`](./adrs):
 - [ADR-0011](./adrs/ADR-0011-derived-behaviours.md) — derived behaviours from captured event streams
 - [ADR-0012](./adrs/ADR-0012-pointer-event-fundamentals.md) — Pointer Events are the pointer-capture primitive
 - [ADR-0013](./adrs/ADR-0013-value-free-form-capture.md) — form fundamentals capture structure, never values
+- [ADR-0014](./adrs/ADR-0014-mutation-page-response-fundamental.md) — a mutation fundamental reports page response
 
 ## Development
 
