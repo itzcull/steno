@@ -8,8 +8,10 @@ exactly the interactions you want to track, using a middleware-style API inspire
 dependencies.
 
 > **Status**: early development. The fundamental interactions, custom events, and the
-> first derived behaviour (`rageClick()`) are implemented; more derived behaviours
-> (drags, flicks, hesitation — [ADR-0011](./adrs/ADR-0011-derived-behaviours.md)) are next.
+> derived-behaviour catalogue — rage clicks, drags, flicks, multi-touch, scroll thrash,
+> hesitation, reading depth, dead clicks
+> ([ADR-0011](./adrs/ADR-0011-derived-behaviours.md)) — are implemented.
+> `formAbandonment()` and `pinch()`/`spread()` are next.
 
 ## Usage
 
@@ -47,10 +49,11 @@ first-class — implement the `Interaction` interface and pass it alongside the 
 | `doubleClick()` | `double-click` | `x`, `y`, `button` |
 | `contextMenu()` | `context-menu` | `x`, `y`, `button` |
 | `pointer(options?)` | `pointer-down`, `pointer-up`, `pointer-cancel`, and `pointer-move` when `{ moves: true }` (sampled per pointer, `moveInterval` default 50 ms) | `x`, `y`, `pointerId`, `pointerType`, `isPrimary`; `button` on down/up |
-| `scroll(options?)` | `scroll` (sampled; a burst's final position is always reported) | `x`, `y` |
+| `scroll(options?)` | `scroll` (sampled; a burst's final position is always reported) | `x`, `y`, `progress` (0–1 of the scrollable extent) |
 | `submit()` | `submit` | `method`, `action` |
 | `change()` | `change` | `name`, `kind` |
 | `focus()` | `focus`, `blur` | — |
+| `mutation(options?)` | `dom-mutation` (sampled; page response, not user input) | `nodesAdded`, `nodesRemoved`, `attributesChanged` |
 | `customEvents()` | your event names | the schema-validated payload |
 
 One `pointer()` covers mouse, touch, and pen — touches are pointers with
@@ -86,9 +89,21 @@ const tracker = defineTracker({
 // }
 ```
 
+| Factory | Requires | Emits | Recognizes |
+| --- | --- | --- | --- |
+| `rageClick(options?)` | `click` | `rage-click` | repeated clicks on one element in a tight window; one event per burst |
+| `deadClick(options?)` | `click`, `mutation` | `dead-click` | a click with no page response within the wait window |
+| `multiTouch(options?)` | `pointer` | `multi-touch` | concurrent touch pointers; one event per touch episode |
+| `drag(options?)` | `pointer` (compose `{ moves: true }` for trajectories) | `drag` | a press travelling beyond a distance threshold before release |
+| `flick(options?)` | `drag` | `flick` | a short drag released at high velocity, with its dominant direction |
+| `scrollThrash(options?)` | `scroll` | `scroll-thrash` | rapid scroll direction reversals — searching without finding |
+| `readingDepth(options?)` | `scroll` | `reading-depth` | depth milestones (25/50/75/100%) passed, once per target |
+| `hesitation(options?)` | `focus`, `change` | `hesitation` | a long focus dwell that produces no change |
+
 Custom derivations are first-class: `setup({ emit, observe })` receives `observe(listener)`
 to subscribe to every captured event (already stamped with timestamp and context), and the
-`requires` field names the fundamentals your recognizer needs.
+`requires` field names the fundamentals your recognizer needs. Derivations can observe
+other derivations — `flick()` is built on `drag`.
 
 ### Custom events
 
