@@ -78,8 +78,8 @@ Design decisions are recorded as ADRs in [`adrs/`](./adrs):
 - [ADR-0006](./adrs/ADR-0006-vitest-browser-mode.md) — behavioural tests run in a real browser
 - [ADR-0007](./adrs/ADR-0007-standard-schema-event-validation.md) — custom events validated via Standard Schema
 - [ADR-0008](./adrs/ADR-0008-defineevent-custom-event-dispatch.md) — `defineEvent()` with DOM CustomEvent transport
-- [ADR-0009](./adrs/ADR-0009-tracker-session-context.md) — session context enriches events at the tracker (proposed)
-- [ADR-0010](./adrs/ADR-0010-buffered-transport-sink.md) — buffered delivery via an optional transport sink (proposed)
+- [ADR-0009](./adrs/ADR-0009-tracker-session-context.md) — session context enriches events at the tracker
+- [ADR-0010](./adrs/ADR-0010-buffered-transport-sink.md) — buffered delivery via an optional transport sink
 
 ## Development
 
