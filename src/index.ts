@@ -13,12 +13,14 @@ export type {
   EventSchema,
 } from './define-event'
 export { defineTracker } from './define-tracker'
+export { change } from './interactions/change'
 export { click } from './interactions/click'
 export { customEvents } from './interactions/custom-events'
 export { pointer } from './interactions/pointer'
 export type { PointerOptions } from './interactions/pointer'
 export { scroll } from './interactions/scroll'
 export type { ScrollOptions } from './interactions/scroll'
+export { submit } from './interactions/submit'
 export type {
   Interaction,
   InteractionContext,
