@@ -7,10 +7,9 @@ exactly the interactions you want to track, using a middleware-style API inspire
 [floating-ui](https://floating-ui.com/docs/middleware). Framework-agnostic, zero runtime
 dependencies.
 
-> **Status**: early development. The fundamental interactions — `click()`, `pointer()`,
-> `scroll()`, `submit()`, `change()`, `focus()` — and custom events are implemented;
-> derived behaviours (rage clicks, drags, flicks — [ADR-0011](./adrs/ADR-0011-derived-behaviours.md))
-> are proposed and next.
+> **Status**: early development. The fundamental interactions, custom events, and the
+> first derived behaviour (`rageClick()`) are implemented; more derived behaviours
+> (drags, flicks, hesitation — [ADR-0011](./adrs/ADR-0011-derived-behaviours.md)) are next.
 
 ## Usage
 
@@ -45,6 +44,8 @@ first-class — implement the `Interaction` interface and pass it alongside the 
 | Factory | Emits | Detail |
 | --- | --- | --- |
 | `click()` | `click` | `x`, `y`, `button` |
+| `doubleClick()` | `double-click` | `x`, `y`, `button` |
+| `contextMenu()` | `context-menu` | `x`, `y`, `button` |
 | `pointer(options?)` | `pointer-down`, `pointer-up`, `pointer-cancel`, and `pointer-move` when `{ moves: true }` (sampled per pointer, `moveInterval` default 50 ms) | `x`, `y`, `pointerId`, `pointerType`, `isPrimary`; `button` on down/up |
 | `scroll(options?)` | `scroll` (sampled; a burst's final position is always reported) | `x`, `y` |
 | `submit()` | `submit` | `method`, `action` |
@@ -58,6 +59,36 @@ One `pointer()` covers mouse, touch, and pen — touches are pointers with
 structure, never what the user entered — no values, no checked state, no keystrokes
 ([ADR-0013](./adrs/ADR-0013-value-free-form-capture.md)); value-bearing analytics goes
 through `defineEvent()` below.
+
+### Derived behaviours
+
+Higher-order behaviours are ordinary interactions that observe the captured event stream
+instead of the raw DOM ([ADR-0011](./adrs/ADR-0011-derived-behaviours.md)). They compose
+like any interaction and declare the fundamentals they derive from — composing one without
+its feed throws at `defineTracker`.
+
+```ts
+import { click, defineTracker, rageClick } from '@cullenlabs/steno'
+
+const tracker = defineTracker({
+  interactions: [click(), rageClick({ clicks: 3, within: 800 })],
+})
+
+// one event per frustration burst:
+// {
+//   type: 'rage-click',
+//   target,                                    // the hammered element
+//   detail: {
+//     clicks: 3,
+//     duration: 620,
+//     evidence: [...],                         // serialized constituent clicks
+//   },
+// }
+```
+
+Custom derivations are first-class: `setup({ emit, observe })` receives `observe(listener)`
+to subscribe to every captured event (already stamped with timestamp and context), and the
+`requires` field names the fundamentals your recognizer needs.
 
 ### Custom events
 
