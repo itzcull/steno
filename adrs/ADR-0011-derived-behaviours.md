@@ -144,6 +144,31 @@ Neutral:
 - Recognition thresholds (what counts as a rage click) become tunable factory options with
   opinionated defaults
 
+## Candidate Derivations (implementation deferred)
+
+With the fundamental catalogue in place (`click`, `pointer`, `scroll`, `submit`, `change`,
+`focus` — ADR-0012/0013), these are the derivations the fundamentals were shaped to feed.
+None is implemented; each is listed with the stream it would observe and the pattern it
+would recognize.
+
+| Candidate | Observes | Pattern |
+| --- | --- | --- |
+| `rageClick()` | `click` | ≥N clicks on the same target within a window — frustration |
+| `drag()` | `pointer` (moves on) | down → movement beyond a distance threshold → up; reports distance, duration, path extent |
+| `flick()` | `pointer` (moves on) | a short drag released at high velocity; reports direction and velocity |
+| `multiTouch()` | `pointer` | ≥2 concurrent `pointerId`s with `pointerType: 'touch'` |
+| `pinch()` / `spread()` | `pointer` (moves on) | two concurrent touch pointers with converging/diverging separation |
+| `hesitation()` | `focus`, `change` | long focus dwell on a field without a change — friction |
+| `formAbandonment()` | `focus`, `change`, `submit` | field engagement on a form that never submits before focus leaves it |
+| `readingDepth()` | `scroll` | max depth reached and dwell per depth band — read vs skim |
+| `scrollThrash()` | `scroll` | rapid direction reversals — searching without finding |
+| `deadClick()` | `click` + a future mutation/navigation fundamental | click with no observable page response |
+
+`rageClick` remains the first implementation candidate: it needs only `click`, one window,
+and one threshold, so it exercises every open question below with minimal recognizer logic.
+`deadClick` is blocked on a fundamental that can observe page response (mutation or
+navigation) and is listed to record that gap.
+
 ## Open Questions (iterate before acceptance)
 
 - **Dependencies**: if `rageClick()` needs `click()` composed, do we (a) document it and

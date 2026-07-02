@@ -7,8 +7,10 @@ exactly the interactions you want to track, using a middleware-style API inspire
 [floating-ui](https://floating-ui.com/docs/middleware). Framework-agnostic, zero runtime
 dependencies.
 
-> **Status**: early development. `click()` and custom events are implemented;
-> `touch()` and `multiTouch()` are next.
+> **Status**: early development. The fundamental interactions — `click()`, `pointer()`,
+> `scroll()`, `submit()`, `change()`, `focus()` — and custom events are implemented;
+> derived behaviours (rage clicks, drags, flicks — [ADR-0011](./adrs/ADR-0011-derived-behaviours.md))
+> are proposed and next.
 
 ## Usage
 
@@ -37,6 +39,25 @@ tracker.start() // attaches listeners (document by default)
 
 Interactions are independently importable and tree-shakeable; custom interactions are
 first-class — implement the `Interaction` interface and pass it alongside the built-ins.
+
+### Built-in interactions
+
+| Factory | Emits | Detail |
+| --- | --- | --- |
+| `click()` | `click` | `x`, `y`, `button` |
+| `pointer(options?)` | `pointer-down`, `pointer-up`, `pointer-cancel`, and `pointer-move` when `{ moves: true }` (sampled per pointer, `moveInterval` default 50 ms) | `x`, `y`, `pointerId`, `pointerType`, `isPrimary`; `button` on down/up |
+| `scroll(options?)` | `scroll` (sampled; a burst's final position is always reported) | `x`, `y` |
+| `submit()` | `submit` | `method`, `action` |
+| `change()` | `change` | `name`, `kind` |
+| `focus()` | `focus`, `blur` | — |
+| `customEvents()` | your event names | the schema-validated payload |
+
+One `pointer()` covers mouse, touch, and pen — touches are pointers with
+`pointerType: 'touch'`, and multi-touch arrives as concurrent `pointerId`s
+([ADR-0012](./adrs/ADR-0012-pointer-event-fundamentals.md)). Form interactions capture
+structure, never what the user entered — no values, no checked state, no keystrokes
+([ADR-0013](./adrs/ADR-0013-value-free-form-capture.md)); value-bearing analytics goes
+through `defineEvent()` below.
 
 ### Custom events
 
