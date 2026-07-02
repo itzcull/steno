@@ -3,6 +3,7 @@ import type {
   InteractionEventListener,
   StartOptions,
   Tracker,
+  TrackerContext,
   TrackerOptions,
 } from './types'
 
@@ -11,12 +12,14 @@ import type {
  * DOM-safe; listeners attach only when `start()` is called (see ADR-0004).
  */
 export function defineTracker(options: TrackerOptions): Tracker {
-  const { interactions } = options
+  const { interactions, context: initialContext = {} } = options
   const listeners = new Set<InteractionEventListener>()
   let cleanups: Array<() => void> | null = null
+  let context: TrackerContext = { ...initialContext }
 
   const emit: InteractionContext['emit'] = (event) => {
-    const interactionEvent = { ...event, timestamp: Date.now() }
+    // Snapshot: later setContext calls must not alter delivered events (ADR-0009).
+    const interactionEvent = { ...event, timestamp: Date.now(), context: { ...context } }
     for (const listener of listeners) {
       listener(interactionEvent)
     }
@@ -40,6 +43,18 @@ export function defineTracker(options: TrackerOptions): Tracker {
       return () => {
         listeners.delete(listener)
       }
+    },
+    setContext(patch) {
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) {
+          delete context[key]
+        } else {
+          context[key] = value
+        }
+      }
+    },
+    clearContext() {
+      context = { ...initialContext }
     },
   }
 }

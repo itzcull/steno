@@ -1,4 +1,10 @@
 /**
+ * Session-prevalent properties stamped onto every event (ADR-0009).
+ * Values must be plain, JSON-serializable data.
+ */
+export type TrackerContext = Record<string, unknown>
+
+/**
  * A normalized record of a user interaction, delivered to tracker subscribers.
  */
 export interface InteractionEvent {
@@ -10,6 +16,8 @@ export interface InteractionEvent {
   timestamp: number
   /** Interaction-specific data, e.g. pointer coordinates. */
   detail: Record<string, unknown>
+  /** Snapshot of the tracker's session context at capture time (ADR-0009). */
+  context: TrackerContext
 }
 
 /**
@@ -19,7 +27,7 @@ export interface InteractionContext {
   /** Root the tracker observes; interactions attach their listeners here. */
   root: EventTarget
   /** Report a captured interaction to the tracker's subscribers. */
-  emit: (event: Omit<InteractionEvent, 'timestamp'>) => void
+  emit: (event: Omit<InteractionEvent, 'timestamp' | 'context'>) => void
 }
 
 /**
@@ -38,6 +46,8 @@ export type InteractionEventListener = (event: InteractionEvent) => void
 export interface TrackerOptions {
   /** Interactions to capture, composed like middleware. */
   interactions: Interaction[]
+  /** Initial, static context (e.g. app name); `clearContext()` restores it. */
+  context?: TrackerContext
 }
 
 export interface StartOptions {
@@ -55,4 +65,8 @@ export interface Tracker {
   stop: () => void
   /** Register a listener for interaction events. Returns an unsubscribe function. */
   subscribe: (listener: InteractionEventListener) => () => void
+  /** Shallow-merge session context; an `undefined` value removes that key (ADR-0009). */
+  setContext: (context: TrackerContext) => void
+  /** Reset context to the initial `context` option. */
+  clearContext: () => void
 }

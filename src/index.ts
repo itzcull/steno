@@ -15,5 +15,6 @@ export type {
   InteractionEventListener,
   StartOptions,
   Tracker,
+  TrackerContext,
   TrackerOptions,
 } from './types'

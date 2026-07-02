@@ -66,6 +66,22 @@ planUpgraded.dispatch({ plan: 'team', seats: 5 }) // validated, then delivered a
 Payload types are inferred from the schema; invalid payloads throw at the dispatch site.
 Dispatching without a DOM (SSR) is a silent no-op.
 
+### Session context
+
+Set session-prevalent properties once; every event — interactions and custom events alike —
+carries a snapshot of them in `event.context`, separate from the schema-validated `detail`.
+
+```ts
+const tracker = defineTracker({
+  interactions: [click(), customEvents()],
+  context: { app: 'dashboard' },              // static; clearContext() restores this
+})
+
+tracker.setContext({ userId: 'u_1' })         // shallow merge on login
+tracker.setContext({ userId: undefined })     // undefined removes a key
+tracker.clearContext()                        // logout: back to { app: 'dashboard' }
+```
+
 ## Design goals
 
 Design decisions are recorded as ADRs in [`adrs/`](./adrs):
