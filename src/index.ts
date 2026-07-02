@@ -1,10 +1,5 @@
-export { createBufferedTransport, serializeInteractionEvent } from './create-buffered-transport'
-export type {
-  BufferedTransport,
-  BufferedTransportOptions,
-  ElementDescriptor,
-  SerializedInteractionEvent,
-} from './create-buffered-transport'
+export { createBufferedTransport } from './create-buffered-transport'
+export type { BufferedTransport, BufferedTransportOptions } from './create-buffered-transport'
 export { defineEvent } from './define-event'
 export type {
   DefinedEvent,
@@ -22,6 +17,11 @@ export type { PointerOptions } from './interactions/pointer'
 export { scroll } from './interactions/scroll'
 export type { ScrollOptions } from './interactions/scroll'
 export { submit } from './interactions/submit'
+export { serializeInteractionEvent } from './serialize-interaction-event'
+export type {
+  ElementDescriptor,
+  SerializedInteractionEvent,
+} from './serialize-interaction-event'
 export type {
   Interaction,
   InteractionContext,

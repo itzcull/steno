@@ -1,25 +1,6 @@
-import type { InteractionEvent, TrackerContext } from './types'
-
-/**
- * Serializable stand-in for a live target element (ADR-0010).
- */
-export interface ElementDescriptor {
-  tag: string
-  id: string | null
-  classes: string[]
-}
-
-/**
- * An InteractionEvent that survives JSON.stringify: the live target element
- * is reduced to a descriptor.
- */
-export interface SerializedInteractionEvent {
-  type: string
-  target: ElementDescriptor | null
-  timestamp: number
-  detail: Record<string, unknown>
-  context: TrackerContext
-}
+import type { SerializedInteractionEvent } from './serialize-interaction-event'
+import { serializeInteractionEvent } from './serialize-interaction-event'
+import type { InteractionEvent } from './types'
 
 export interface BufferedTransportOptions<TEntry = SerializedInteractionEvent> {
   /**
@@ -42,30 +23,6 @@ export interface BufferedTransport {
   flush: () => void
   /** Final flush, then detach the interval timer and page-lifecycle listeners. */
   dispose: () => void
-}
-
-function describeElement(element: Element): ElementDescriptor {
-  return {
-    tag: element.tagName.toLowerCase(),
-    id: element.id === '' ? null : element.id,
-    classes: Array.from(element.classList),
-  }
-}
-
-/**
- * Default batch-entry conversion: the live target element becomes a plain
- * descriptor so the whole entry survives JSON.stringify (ADR-0010).
- */
-export function serializeInteractionEvent(
-  event: InteractionEvent<object>,
-): SerializedInteractionEvent {
-  return {
-    type: event.type,
-    target: event.target === null ? null : describeElement(event.target),
-    timestamp: event.timestamp,
-    detail: event.detail,
-    context: { ...event.context } as TrackerContext,
-  }
 }
 
 const DEFAULT_MAX_BATCH_SIZE = 20
