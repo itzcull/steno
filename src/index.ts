@@ -26,6 +26,8 @@ export { rageClick } from './interactions/rage-click'
 export type { RageClickOptions } from './interactions/rage-click'
 export { scroll } from './interactions/scroll'
 export type { ScrollOptions } from './interactions/scroll'
+export { scrollThrash } from './interactions/scroll-thrash'
+export type { ScrollThrashOptions } from './interactions/scroll-thrash'
 export { submit } from './interactions/submit'
 export { serializeInteractionEvent } from './serialize-interaction-event'
 export type {
