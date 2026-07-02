@@ -1,3 +1,10 @@
+export { createBufferedTransport, serializeInteractionEvent } from './create-buffered-transport'
+export type {
+  BufferedTransport,
+  BufferedTransportOptions,
+  ElementDescriptor,
+  SerializedInteractionEvent,
+} from './create-buffered-transport'
 export { defineEvent } from './define-event'
 export type {
   DefinedEvent,

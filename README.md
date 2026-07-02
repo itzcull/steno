@@ -82,6 +82,28 @@ tracker.setContext({ userId: undefined })     // undefined removes a key
 tracker.clearContext()                        // logout: back to { app: 'dashboard' }
 ```
 
+Type the context by passing a generic: `defineTracker<AppContext>({ ... })` types
+`setContext`, and `event.context` end-to-end.
+
+### Batched delivery
+
+Wire a buffered transport to batch events and flush them safely — on batch size, on an
+interval, on page hide, or manually. Delivery is at-most-once; batches are
+JSON-serializable (live target elements become plain descriptors).
+
+```ts
+import { createBufferedTransport } from '@cullenlabs/steno'
+
+const transport = createBufferedTransport({
+  send: (batch) => navigator.sendBeacon('/collect', JSON.stringify(batch)),
+  maxBatchSize: 20,
+  flushInterval: 5_000,
+})
+
+tracker.subscribe(transport.enqueue)
+// teardown: transport.dispose() — final flush, then detaches timers/listeners
+```
+
 ## Design goals
 
 Design decisions are recorded as ADRs in [`adrs/`](./adrs):
