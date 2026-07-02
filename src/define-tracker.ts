@@ -11,15 +11,21 @@ import type {
  * Compose interactions into a tracker. Construction is side-effect free and
  * DOM-safe; listeners attach only when `start()` is called (see ADR-0004).
  */
-export function defineTracker(options: TrackerOptions): Tracker {
-  const { interactions, context: initialContext = {} } = options
-  const listeners = new Set<InteractionEventListener>()
+export function defineTracker<TContext extends object = TrackerContext>(
+  options: TrackerOptions<TContext>,
+): Tracker<TContext> {
+  const { interactions, context: initialContext } = options
+  const listeners = new Set<InteractionEventListener<TContext>>()
   let cleanups: Array<() => void> | null = null
   let context: TrackerContext = { ...initialContext }
 
   const emit: InteractionContext['emit'] = (event) => {
     // Snapshot: later setContext calls must not alter delivered events (ADR-0009).
-    const interactionEvent = { ...event, timestamp: Date.now(), context: { ...context } }
+    const interactionEvent = {
+      ...event,
+      timestamp: Date.now(),
+      context: { ...context } as TContext,
+    }
     for (const listener of listeners) {
       listener(interactionEvent)
     }

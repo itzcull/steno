@@ -1,13 +1,14 @@
 /**
  * Session-prevalent properties stamped onto every event (ADR-0009).
- * Values must be plain, JSON-serializable data.
+ * Values must be plain, JSON-serializable data. The default shape for
+ * untyped trackers; supply your own via `defineTracker<TContext>()`.
  */
 export type TrackerContext = Record<string, unknown>
 
 /**
  * A normalized record of a user interaction, delivered to tracker subscribers.
  */
-export interface InteractionEvent {
+export interface InteractionEvent<TContext extends object = TrackerContext> {
   /** Interaction that produced the event, e.g. `"click"`. */
   type: string
   /** Element the user interacted with, when the interaction has one. */
@@ -17,7 +18,7 @@ export interface InteractionEvent {
   /** Interaction-specific data, e.g. pointer coordinates. */
   detail: Record<string, unknown>
   /** Snapshot of the tracker's session context at capture time (ADR-0009). */
-  context: TrackerContext
+  context: TContext
 }
 
 /**
@@ -41,13 +42,19 @@ export interface Interaction {
   setup: (context: InteractionContext) => () => void
 }
 
-export type InteractionEventListener = (event: InteractionEvent) => void
+export type InteractionEventListener<TContext extends object = TrackerContext> = (
+  event: InteractionEvent<TContext>,
+) => void
 
-export interface TrackerOptions {
+export interface TrackerOptions<TContext extends object = TrackerContext> {
   /** Interactions to capture, composed like middleware. */
   interactions: Interaction[]
-  /** Initial, static context (e.g. app name); `clearContext()` restores it. */
-  context?: TrackerContext
+  /**
+   * Initial, static context (e.g. app name); `clearContext()` restores it.
+   * `NoInfer` keeps `TContext` explicit-only: inferring it from this option
+   * would reject later `setContext` keys (userId) absent at definition time.
+   */
+  context?: NoInfer<TContext>
 }
 
 export interface StartOptions {
@@ -58,15 +65,15 @@ export interface StartOptions {
 /**
  * A configured tracker instance returned by `defineTracker` (see ADR-0004).
  */
-export interface Tracker {
+export interface Tracker<TContext extends object = TrackerContext> {
   /** Attach the composed interactions' listeners. No-op if already started. */
   start: (options?: StartOptions) => void
   /** Detach all listeners. Subscriptions are retained. No-op if not started. */
   stop: () => void
   /** Register a listener for interaction events. Returns an unsubscribe function. */
-  subscribe: (listener: InteractionEventListener) => () => void
+  subscribe: (listener: InteractionEventListener<TContext>) => () => void
   /** Shallow-merge session context; an `undefined` value removes that key (ADR-0009). */
-  setContext: (context: TrackerContext) => void
+  setContext: (context: Partial<TContext>) => void
   /** Reset context to the initial `context` option. */
   clearContext: () => void
 }

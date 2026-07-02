@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
 import type { InteractionEvent, Tracker, TrackerContext } from '../src'
 import { click, customEvents, defineEvent, defineTracker } from '../src'
@@ -99,5 +99,35 @@ describe('session context', () => {
     tracker?.setContext({ userId: 'u_2' })
 
     expect(captured[0]?.context).toEqual({ userId: 'u_1' })
+  })
+
+  it('types context end-to-end via the TrackerOptions generic', () => {
+    interface AppContext {
+      app: string
+      userId?: string
+    }
+    const typedTracker = defineTracker<AppContext>({
+      interactions: [click()],
+      context: { app: 'dashboard' },
+    })
+    typedTracker.setContext({ userId: 'u_1' })
+    typedTracker.subscribe((event) => {
+      expectTypeOf(event.context).toEqualTypeOf<AppContext>()
+    })
+    const compileTimeOnly = () => {
+      // @ts-expect-error keys outside AppContext are rejected
+      typedTracker.setContext({ unknownKey: true })
+      // @ts-expect-error initial context must satisfy AppContext
+      defineTracker<AppContext>({ interactions: [], context: { app: 42 } })
+    }
+    void compileTimeOnly
+
+    const events: InteractionEvent<AppContext>[] = []
+    typedTracker.subscribe((event) => events.push(event))
+    typedTracker.start()
+    document.body.click()
+    typedTracker.stop()
+
+    expect(events[0]?.context).toEqual({ app: 'dashboard', userId: 'u_1' })
   })
 })
