@@ -15,21 +15,39 @@ interface ScrollPosition {
   target: Element | null
   x: number
   y: number
+  progress: number
+}
+
+/**
+ * How far down the scrollable extent the viewport bottom has reached, 0–1.
+ * Captured here so depth derivations stay DOM-free (ADR-0011).
+ */
+function progressOf(top: number, viewport: number, extent: number): number {
+  if (extent <= viewport) return 1
+  return Math.min(1, (top + viewport) / extent)
 }
 
 function positionOf(eventTarget: EventTarget | null): ScrollPosition {
   if (eventTarget instanceof Document) {
     const view = eventTarget.defaultView
+    const scroller = eventTarget.scrollingElement
+    const y = view?.scrollY ?? 0
     return {
-      target: eventTarget.scrollingElement,
+      target: scroller,
       x: view?.scrollX ?? 0,
-      y: view?.scrollY ?? 0,
+      y,
+      progress: progressOf(y, view?.innerHeight ?? 0, scroller?.scrollHeight ?? 0),
     }
   }
   if (eventTarget instanceof Element) {
-    return { target: eventTarget, x: eventTarget.scrollLeft, y: eventTarget.scrollTop }
+    return {
+      target: eventTarget,
+      x: eventTarget.scrollLeft,
+      y: eventTarget.scrollTop,
+      progress: progressOf(eventTarget.scrollTop, eventTarget.clientHeight, eventTarget.scrollHeight),
+    }
   }
-  return { target: null, x: 0, y: 0 }
+  return { target: null, x: 0, y: 0, progress: 0 }
 }
 
 /**
@@ -49,8 +67,8 @@ export function scroll(options: ScrollOptions = {}): Interaction {
       const emitScroll = (eventTarget: EventTarget | null) => {
         // Position is read at report time, so a trailing report carries the
         // burst's final depth rather than a stale intermediate one.
-        const { target, x, y } = positionOf(eventTarget)
-        emit({ type: 'scroll', target, detail: { x, y } })
+        const { target, x, y, progress } = positionOf(eventTarget)
+        emit({ type: 'scroll', target, detail: { x, y, progress } })
       }
 
       const onScroll = (event: Event) => {

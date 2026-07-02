@@ -38,7 +38,7 @@ describe('scroll tracking', () => {
 
     await vi.waitFor(() => expect(captured).toHaveLength(1))
     expect(captured[0]).toMatchObject({ type: 'scroll', target: container })
-    expect(captured[0]?.detail).toEqual({ x: 0, y: 300 })
+    expect(captured[0]?.detail).toEqual({ x: 0, y: 300, progress: 0.4 })
   })
 
   it('reports page scrolling against the document scrolling element', async () => {
@@ -50,6 +50,8 @@ describe('scroll tracking', () => {
     await vi.waitFor(() => expect(captured).toHaveLength(1))
     expect(captured[0]?.target).toBe(document.scrollingElement)
     expect(captured[0]?.detail).toMatchObject({ y: 400 })
+    expect(captured[0]?.detail.progress).toBeGreaterThan(0)
+    expect(captured[0]?.detail.progress).toBeLessThanOrEqual(1)
   })
 
   it('samples a burst of scrolling to a first and a final report', async () => {
