@@ -8,10 +8,9 @@ exactly the interactions you want to track, using a middleware-style API inspire
 dependencies.
 
 > **Status**: early development. The fundamental interactions, custom events, and the
-> derived-behaviour catalogue — rage clicks, drags, flicks, multi-touch, scroll thrash,
-> hesitation, reading depth, dead clicks
-> ([ADR-0011](./adrs/ADR-0011-derived-behaviours.md)) — are implemented.
-> `formAbandonment()` and `pinch()`/`spread()` are next.
+> full derived-behaviour catalogue ([ADR-0011](./adrs/ADR-0011-derived-behaviours.md)) —
+> rage clicks, dead clicks, drags, flicks, multi-touch, pinch/spread, scroll thrash,
+> reading depth, hesitation, form abandonment — are implemented.
 
 ## Usage
 
@@ -96,9 +95,11 @@ const tracker = defineTracker({
 | `multiTouch(options?)` | `pointer` | `multi-touch` | concurrent touch pointers; one event per touch episode |
 | `drag(options?)` | `pointer` (compose `{ moves: true }` for trajectories) | `drag` | a press travelling beyond a distance threshold before release |
 | `flick(options?)` | `drag` | `flick` | a short drag released at high velocity, with its dominant direction |
+| `pinch(options?)` / `spread(options?)` | `pointer` (compose `{ moves: true }` for trajectories) | `pinch`, `spread` | two touches converging / diverging by the threshold |
 | `scrollThrash(options?)` | `scroll` | `scroll-thrash` | rapid scroll direction reversals — searching without finding |
 | `readingDepth(options?)` | `scroll` | `reading-depth` | depth milestones (25/50/75/100%) passed, once per target |
 | `hesitation(options?)` | `focus`, `change` | `hesitation` | a long focus dwell that produces no change |
+| `formAbandonment(options?)` | `focus`, `change`, `submit` | `form-abandonment` | fields changed on a form that never submits before focus leaves it |
 
 Custom derivations are first-class: `setup({ emit, observe })` receives `observe(listener)`
 to subscribe to every captured event (already stamped with timestamp and context), and the
