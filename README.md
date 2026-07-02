@@ -119,6 +119,8 @@ Design decisions are recorded as ADRs in [`adrs/`](./adrs):
 - [ADR-0009](./adrs/ADR-0009-tracker-session-context.md) — session context enriches events at the tracker
 - [ADR-0010](./adrs/ADR-0010-buffered-transport-sink.md) — buffered delivery via an optional transport sink
 - [ADR-0011](./adrs/ADR-0011-derived-behaviours.md) — derived behaviours from captured event streams (proposed)
+- [ADR-0012](./adrs/ADR-0012-pointer-event-fundamentals.md) — Pointer Events are the pointer-capture primitive
+- [ADR-0013](./adrs/ADR-0013-value-free-form-capture.md) — form fundamentals capture structure, never values
 
 ## Development
 
