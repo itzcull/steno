@@ -20,7 +20,7 @@ TypeScript, so the toolchain should be proportionally small: fast library bundli
 declarations, and a test runner that can simulate DOM interaction.
 
 The npm name `steno` is taken (typicode's file writer), so the package publishes under the
-`@cullenlabs` scope.
+`@itzcull` scope.
 
 ## Decision Drivers
 
@@ -89,7 +89,7 @@ We will use:
 - **TypeScript strict** with `tsc --noEmit` as the type-check gate
 - **tsdown** to build ESM-only output plus `.d.ts` into `dist/`
 - **Vitest with happy-dom** for behavioural tests
-- **ESM-only distribution** as `@cullenlabs/steno`, `sideEffects: false`, publishing only `dist/`
+- **ESM-only distribution** as `@itzcull/steno`, `sideEffects: false`, publishing only `dist/`
 
 ## Consequences
 

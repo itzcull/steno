@@ -18,7 +18,7 @@ Define a tracker once, import it anywhere:
 
 ```ts
 // tracker.ts
-import { click, customEvents, defineTracker } from '@cullenlabs/steno'
+import { click, customEvents, defineTracker } from '@itzcull/steno'
 
 export const tracker = defineTracker({
   interactions: [click(), customEvents()],
@@ -70,7 +70,7 @@ like any interaction and declare the fundamentals they derive from — composing
 its feed throws at `defineTracker`.
 
 ```ts
-import { click, defineTracker, rageClick } from '@cullenlabs/steno'
+import { click, defineTracker, rageClick } from '@itzcull/steno'
 
 const tracker = defineTracker({
   interactions: [click(), rageClick({ clicks: 3, within: 800 })],
@@ -115,7 +115,7 @@ Dispatch them from anywhere; no tracker import needed. Trackers opt in by compos
 
 ```ts
 // events.ts — define once, import anywhere
-import { defineEvent } from '@cullenlabs/steno'
+import { defineEvent } from '@itzcull/steno'
 import { z } from 'zod'
 
 export const planUpgraded = defineEvent('plan-upgraded', {
@@ -160,7 +160,7 @@ interval, on page hide, or manually. Delivery is at-most-once; batches are
 JSON-serializable (live target elements become plain descriptors).
 
 ```ts
-import { createBufferedTransport } from '@cullenlabs/steno'
+import { createBufferedTransport } from '@itzcull/steno'
 
 const transport = createBufferedTransport({
   send: (batch) => navigator.sendBeacon('/collect', JSON.stringify(batch)),

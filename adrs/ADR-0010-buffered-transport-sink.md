@@ -97,7 +97,7 @@ the existing subscription primitive and owns batching and flush policy.
 API and semantics:
 
 ```ts
-import { createBufferedTransport } from '@cullenlabs/steno'
+import { createBufferedTransport } from '@itzcull/steno'
 
 const transport = createBufferedTransport({
   send: (batch) => navigator.sendBeacon('/collect', JSON.stringify(batch)),

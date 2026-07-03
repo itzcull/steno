@@ -87,7 +87,7 @@ Target API:
 
 ```ts
 // events.ts — define once, import anywhere
-import { defineEvent } from '@cullenlabs/steno'
+import { defineEvent } from '@itzcull/steno'
 import { z } from 'zod'
 
 export const planUpgraded = defineEvent('plan-upgraded', {
