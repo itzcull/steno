@@ -4,5 +4,5 @@ coverage/
 *.log
 .DS_Store
 .claude/settings.local.json
-test/__screenshots__/
+__screenshots__/
 .vitest-attachments/
