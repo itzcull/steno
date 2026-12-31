@@ -30,7 +30,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
-  "packageManager": "pnpm@10.22.0",
+  "packageManager": "pnpm@10.34.5",
   "devDependencies": {
     "@standard-schema/spec": "^1.1.0",
     "@tailwindcss/vite": "^4.3.2",
